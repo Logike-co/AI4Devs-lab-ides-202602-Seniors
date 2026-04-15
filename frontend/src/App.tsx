@@ -1,24 +1,20 @@
-import React from 'react';
-import logo from './logo.svg';
+import React, { useState } from 'react';
+import { AddCandidateForm } from './components/AddCandidateForm';
+import { CandidateDirectory } from './components/CandidateDirectory';
 import './App.css';
 
+type View = 'directory' | 'form';
+
 function App() {
+  const [view, setView] = useState<View>('directory');
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.tsx</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
+    <div className="app-root">
+      {view === 'directory' ? (
+        <CandidateDirectory onAddCandidate={() => setView('form')} />
+      ) : (
+        <AddCandidateForm onCancel={() => setView('directory')} />
+      )}
     </div>
   );
 }

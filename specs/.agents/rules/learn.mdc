@@ -1,0 +1,14 @@
+---
+description: "Auto-aprendizaje de patrones del proyecto LTI ATS"
+globs: "**/*"
+alwaysApply: false
+---
+
+# Auto-aprendizaje de patrones (LTI ATS)
+
+Antes de proponer cambios, revisa el repositorio y aplica consistencia:
+
+1. **Estructura**: `backend/` (Express + TypeScript + Prisma), `frontend/` (Create React App + TypeScript), `docs/`, `guides/`, `workflows/`, `specs/`, `docker-compose.yml` en la raiz.
+2. **Documentación canónica**: `docs/00.index.md` y ADRs en `docs/13.architecture_decision_records.md`.
+3. **Imports y módulos**: respetar módulos por feature en el backend; no acoplar persistencia entre dominios.
+4. **Comandos**: `npm` por carpeta (`backend/`, `frontend/`); ver `README.md` en la raiz.

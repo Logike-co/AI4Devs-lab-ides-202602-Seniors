@@ -1,0 +1,43 @@
+---
+description: "Estándares de frontend Create React App (React) para LTI ATS"
+globs: "frontend/src/**/*.tsx,frontend/src/**/*.ts"
+alwaysApply: false
+---
+
+# LTI ATS · Reglas de frontend
+
+## Stack y ubicación
+
+- Ubicación: **`frontend/`** (Create React App, React 18, TypeScript **strict**).
+- Consumo de API: **REST JSON** hacia el backend; URL base tipicamente `REACT_APP_API_URL` o proxy de desarrollo en `package.json` (ver README).
+- Textos de interfaz en **español**; código e identificadores en **inglés**.
+
+## Arquitectura UI
+
+- Componentes **acotados** (SRP): pantallas contenedor vs presentacionales cuando aporte claridad.
+- Estado local donde baste; contexto o estado global solo con necesidad demostrada.
+- Capa de acceso a datos: funciones o hooks que centralicen `fetch` (base URL, headers, manejo de errores).
+
+## Autenticación
+
+- Integración prevista: **Keycloak (OIDC)** en la SPA (flujo acorde a cliente publico, p. ej. Authorization Code con PKCE); no implementar auth casera sin ADR.
+- No exponer secretos en variables `REACT_APP_*` (solo valores seguros para el navegador).
+
+## Formularios y validación
+
+- **zod** u herramienta ya adoptada en el repo; mensajes de error alineados con respuestas `details` del backend cuando existan.
+
+## Accesibilidad y UX
+
+- HTML semántico, etiquetas en formularios, foco y estados de carga/error visibles.
+
+## Calidad
+
+- **TDD / tests** donde el proyecto los tenga configurados (Jest + Testing Library en CRA).
+- Antes de PR: `npm run lint` / `npm test` / `npm run build` en **`frontend/`** si estan definidos en `package.json`.
+
+## Anti-patrones
+
+- Lógica de negocio duplicada que deba vivir solo en backend.
+- Ignorar estados de carga y error en llamadas a la API.
+- Introducir librerías UI pesadas sin acuerdo.

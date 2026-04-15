@@ -1,7 +1,7 @@
 # Ignore in all directories
 **/.DS_Store
-#**/.env
-**/.env.example
+**/.env
+!backend/.env.example
 **/node_modules
 **/prompts_master.md
 
@@ -25,5 +25,7 @@ yarn-error.log*
 .idea
 .vscode
 
-# .env
+# CVs subidos (no versionar binarios)
+backend/uploads/cvs/*
+!backend/uploads/cvs/.gitkeep
 
