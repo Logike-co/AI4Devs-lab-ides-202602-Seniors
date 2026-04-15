@@ -1,0 +1,16 @@
+---
+description: "Auto-aprendizaje de patrones del proyecto LTI ATS"
+alwaysApply: true
+---
+
+# Auto-aprendizaje de patrones (LTI ATS)
+
+Antes de proponer cambios, revisa el monorepo y aplica consistencia:
+
+1. **Estructura**: `ATS/apps/backend` (NestJS), `ATS/apps/frontend` (Next.js App Router), `ATS/packages/shared`, `docs/`, `guides/`, `workflows/`, `specs/`.
+2. **Convenciones**: TypeScript estricto; código en inglés; textos de UI en español cuando aplique.
+3. **Imports y módulos**: respetar módulos por feature en NestJS; no acoplar persistencia entre dominios.
+4. **Errores y API**: validación en frontera; respuestas coherentes (`docs/07`); `tenant_id` en datos multi-tenant.
+5. **Git**: trunk-based, PR a `main` (`workflows/development_workflow.md`).
+
+Reglas detalladas: `specs/.agents/rules/architecture-standards.mdc`, `frontend-standards.mdc`, `documentation-standards.mdc`.
