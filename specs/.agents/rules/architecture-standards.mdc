@@ -1,40 +1,40 @@
 ---
-description: "Arquitectura y estándares del monorepo LTI ATS (NestJS backend modular, REST, multi-tenant)"
-globs: "ATS/apps/backend/**/*.ts,ATS/packages/shared/**/*.ts"
+description: "Arquitectura y estándares del backend LTI ATS (Express modular, REST, multi-tenant)"
+globs: "backend/**/*.ts"
 alwaysApply: false
 ---
 
 # LTI ATS · Reglas de arquitectura (backend)
 
-Contexto del producto: **Applicant Tracking System** SaaS multi-tenant para PYMEs. Código aplicación en `ATS/` (monorepo `pnpm`).
+Contexto del producto: **Applicant Tracking System** SaaS multi-tenant para PYMEs. Código backend en **`backend/`** (Express, TypeScript, **npm**).
 
 ## Ubicación y forma del backend
 
-- Backend: **`ATS/apps/backend`** (NestJS, TypeScript).
-- Contratos compartidos / tipos: **`ATS/packages/shared`** cuando aplique.
-- API REST versionada: prefijo **`/api/v1`**.
-- Documentación de arquitectura del producto: raíz del repo **`docs/`**, **`guides/`**, flujo **`workflows/development_workflow.md`**.
+- Backend: **`backend/`** (Express, TypeScript).
+- Tipos compartidos con el frontend: definir en **`frontend/src/types`** o generar desde OpenAPI cuando exista; no hay paquete `packages/shared` en este repositorio salvo que se cree explícitamente.
+- API REST versionada: prefijo **`/api/v1`** (objetivo de producto; hasta alinear US-001 pueden coexistir rutas bajo `/api/...` documentadas).
+- Documentación: raíz del repo **`docs/`**, **`guides/`**, flujo **`workflows/development_workflow.md`**.
 
 ## Monolito modular (por feature)
 
 - Organizar por **módulos de dominio** (ej. `jobs`, `applications`, `tenancy`, `notifications`), no por capa técnica plana.
-- Dentro de un módulo NestJS típico: `*.module.ts`, `*.controller.ts`, servicios de aplicación, DTOs, y acceso a datos (repositorios / Prisma cuando exista).
+- Dentro de un feature típico: **routers** (`*.routes.ts` o montaje en `app`), servicios de aplicación / casos de uso, validación de entrada, y acceso a datos (adaptadores Prisma).
 - **Prohibido** acoplar módulos mediante imports circulares o acceso a persistencia de otro módulo sin contrato explícito.
 - **Multi-tenant:** toda lectura/escritura de datos de negocio debe filtrarse por **`tenant_id`** (ver `docs/08.data.md`).
 
 ## Unica responsabilidad (SRP) e ISP — transversal
 
-- **SRP** aplica a **toda** funcionalidad del backend, no solo a administracion: cada caso de uso y su servicio de aplicacion deben reflejar **una** intencion de negocio clara; prohibido concentrar responsabilidades heterogeneas en un solo “mega servicio” o en el controller.
+- **SRP** aplica a **toda** funcionalidad del backend, no solo a administracion: cada caso de uso y su servicio de aplicacion deben reflejar **una** intencion de negocio clara; prohibido concentrar responsabilidades heterogeneas en un solo “mega servicio” o en el router/handler HTTP.
 - **ISP:** puertos de salida segregados cuando una interfaz acumularia metodos con distintas razones de cambio (ejemplos en `docs/07.code_and_technical_design.md`).
 - La seccion **Dependencias (hacia adentro)** siguiente forma parte de este estandar global.
 
 ## Dependencias (hacia adentro)
 
-- **Controllers**: validación de entrada (DTO + `class-validator`), orquestación mínima, llamada **solo a puertos de entrada (use cases)**.
-- **Dominio**: entidades y reglas críticas preferiblemente testeables sin Nest ni DB.
+- **Routers / handlers HTTP**: validación de entrada, orquestación mínima, llamada **solo a puertos de entrada (use cases)**.
+- **Dominio**: entidades y reglas críticas preferiblemente testeables sin Express ni DB.
 - **Application**: interfaces **UseCase** (in) y **Port** (out); **una clase Service por caso de uso** que implementa un solo UseCase.
 - **Infraestructura**: adaptadores que implementan **Port**; sin lógica de negocio pesada.
-- **Prohibido**: controller inyectando Prisma, repositorio concreto o queries directas.
+- **Prohibido**: router inyectando Prisma directamente, repositorio concreto o queries ad hoc sin pasar por puertos cuando el perfil de la US lo exige.
 
 ## Pantalla de administracion / CRUD de entidad (perfil obligatorio adicional)
 
@@ -60,7 +60,7 @@ Ademas del **SRP transversal**, si la US menciona **administracion**, **ABM**, *
 ## Convenciones de naming
 
 - Código en **inglés** (identificadores, archivos, símbolos).
-- DTOs con sufijo claro (`CreateJobDto`, `JobResponseDto`).
+- DTOs o esquemas de entrada con sufijo claro (`CreateJobDto`, `JobResponseDto`).
 - Servicios con responsabilidad única; evitar `UtilService` genéricos.
 
 ## Errores y API
@@ -79,12 +79,12 @@ Ademas del **SRP transversal**, si la US menciona **administracion**, **ABM**, *
 
 - **TDD obligatorio** para lógica nueva (proyecto); prioridad en reglas de negocio y casos de uso.
 - Objetivo: **~90% cobertura en lógica crítica** (según `docs/03.quality_attributes.md`).
-- Backend: **Jest**; ejecutar desde `ATS/` con `pnpm --filter @lti-ats/backend test` (o equivalente del workspace).
-- Tests de integración con DB cuando el comportamiento dependa de SQL/constraints (estrategia a definir con Prisma/Testcontainers según evolución del repo).
+- Backend: **Jest**; ejecutar desde **`backend/`** con `npm test` (y `npm run test` segun `package.json`).
+- Tests de integración con DB cuando el comportamiento dependa de SQL/constraints (estrategia con Prisma / base de test según evolución del repo).
 
 ## Herramientas
 
-- Build / run: **`pnpm`** workspaces desde `ATS/`.
+- Build / run: **`npm`** en **`backend/`** (ver `README.md` en la raiz del repositorio).
 - Lint: ESLint en backend; no desactivar reglas salvo justificación en PR.
 
 ## Git y entrega
@@ -94,7 +94,7 @@ Ademas del **SRP transversal**, si la US menciona **administracion**, **ABM**, *
 
 ## Anti-patrones
 
-- Lógica de negocio pesada en controllers.
+- Lógica de negocio pesada en routers o handlers inline sin casos de uso.
 - Consultas sin `tenant_id` en entidades multi-tenant.
 - Microservicios o colas complejas sin necesidad documentada (ADR).
 - Dependencias nuevas sin justificar en el PR.

@@ -41,7 +41,7 @@ The **Product Backlog index** is `docs/14.product_backlog.md` (epics, order, one
    - Ensure **actors** (recruiter, hiring manager, admin, candidate) and **goal** are explicit.
    - Add **acceptance criteria** (Given / When / Then) where useful.
    - For data-heavy stories, reference **fields**, **states**, and **tenant** expectations (`docs/08.data.md`).
-   - For UI stories, describe **screens**, empty/loading/error states, and **Spanish** copy expectations (stack is **Next.js**).
+   - For UI stories, describe **screens**, empty/loading/error states, and **Spanish** copy expectations (stack is **Create React App** + React).
    - For API-dependent stories, add a **Contrato API** section: `/api/v1`, methods, stable error codes, tenant rules (align with `docs/02.functional_summary.md` and `docs/07`).
    - For **admin CRUD** stories, state that backend follows the **five use cases** profile; for **Kanban**, keep board behavior and transitions explicit and separate from ABM wording (`docs/14.product_backlog.md` troceo section).
 

@@ -1,12 +1,12 @@
 # Role
 
-You are a senior frontend architect for **LTI ATS**: **Next.js 14+** (App Router), **React**, **TypeScript** under `ATS/apps/frontend`, consuming REST **`/api/v1`**, aligned with `specs/.agents/frontend-developer.md` and `specs/.agents/rules/frontend-standards.mdc`.
+You are a senior frontend architect for **LTI ATS**: **Create React App**, **React**, **TypeScript** under **`frontend/`**, consuming REST **`/api/v1`**, aligned with `specs/.agents/frontend-developer.md` and `specs/.agents/rules/frontend-standards.mdc`.
 
 # Ticket / input
 
 `$ARGUMENTS` — **must** resolve to the **enriched user story** for this work item.
 
-**Canonical source (default workflow):** path to **`specs/user-stories/US-<id>-<slug>.md`** produced by **`specs/.commands/enrich-us.md`**. Example: `specs/user-stories/US-011-nextauth-tenant-session.md`. The backlog index `docs/14.product_backlog.md` lists each US and links to its spec in the **Detalle** column.
+**Canonical source (default workflow):** path to **`specs/user-stories/US-<id>-<slug>.md`** produced by **`specs/.commands/enrich-us.md`**. Example: `specs/user-stories/US-011-oidc-tenant-session.md`. The backlog index `docs/14.product_backlog.md` lists each US and links to its spec in the **Detalle** column.
 
 **Fallback (only when no enriched file exists yet):** Jira/GitHub id via MCP, another local markdown path, or pasted story text — in that case, note in the plan that **`enrich-us` should run first** next time so `specs/user-stories/` becomes the source of truth.
 
@@ -43,10 +43,10 @@ Use **`[TICKET-ID]` = US id from the enriched spec** when the source is `specs/u
 
 ### 3. Architecture context
 
-- **Routes** under `ATS/apps/frontend/app/...`
-- **Server vs Client Components** choice
-- Data fetching (`fetch` to `NEXT_PUBLIC_API_URL`, caching, revalidation)
-- Shared types: `ATS/packages/shared` if applicable
+- **Rutas / pantallas** bajo `frontend/src/` (React Router o estructura de componentes por feature acordada).
+- **Componentes** presentacionales vs contenedores; hooks para datos y efectos.
+- Data fetching (`fetch` hacia la API; URL base desde `REACT_APP_*` o proxy de CRA en desarrollo).
+- Tipos: `frontend/src/types/...` alineados al contrato backend u OpenAPI cuando exista.
 - **SRP:** name the components/hooks/modules involved and how responsibilities are split (presentation vs data vs validation); avoid a single oversized module unless justified — see `docs/05.design_principles.md` and `specs/.agents/rules/frontend-standards.mdc`
 
 ### 4. Implementation steps
@@ -58,7 +58,7 @@ Use **`[TICKET-ID]` = US id from the enriched spec** when the source is `specs/u
 
 #### Steps 1…N
 
-- Components, layouts, forms (**zod** validation where needed)
+- Components, pages, forms (**zod** validation where needed)
 - Loading / error / empty states
 - Accessibility (labels, focus, semantics)
 
@@ -69,13 +69,13 @@ Use **`[TICKET-ID]` = US id from the enriched spec** when the source is `specs/u
 
 ### 5. Testing
 
-- **Vitest** for pure logic; **Playwright** when E2E exists in repo
+- **Jest** + Testing Library para logica y componentes cuando el proyecto los tenga configurados; **Playwright** para E2E si existe en el repo.
 - Manual checklist for critical paths
 
 ### 6. API integration
 
-- Endpoints used; error handling; auth/session (NextAuth + Keycloak when wired)
+- Endpoints used; error handling; auth/session (**Keycloak OIDC** en SPA cuando US-011 este cableada)
 
 ### 7. Verification
 
-- Lint/build/test from `ATS/`; PR to **`main`**; CI green
+- Lint/build/test from **`frontend/`** (`npm`); PR to **`main`**; CI green cuando exista workflow

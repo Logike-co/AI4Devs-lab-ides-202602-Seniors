@@ -1,6 +1,6 @@
 # Develop frontend ticket
 
-Implement a frontend ticket for **LTI ATS** in **`ATS/apps/frontend`** (Next.js App Router).
+Implement a frontend ticket for **LTI ATS** in **`frontend/`** (Create React App).
 
 # Input
 
@@ -11,12 +11,11 @@ Implement a frontend ticket for **LTI ATS** in **`ATS/apps/frontend`** (Next.js 
 1. Read the ticket and/or plan in `specs/changes/`. If a **Figma URL** is provided, use it as the visual reference; if not, follow the written spec and existing UI patterns in the repo.
 2. Follow `specs/.agents/rules/frontend-standards.mdc` and `specs/.agents/frontend-developer.md`.
 3. **Branch**: from **`main`** (`git pull origin main` → `git checkout -b feature/[id]-slug`). Use the **shared branch** for **coupled** backend+frontend features.
-4. Prefer **Server Components** when possible; **Client Components** when interactivity or browser APIs are required.
-5. Call the API via **`NEXT_PUBLIC_API_URL`** → `/api/v1/...`; handle loading and errors; **Spanish** user-visible strings.
-6. Run lint/test/build for the frontend workspace from **`ATS/`** (`pnpm` filters as documented in `ATS/README.md`).
-7. Update **`docs/`** if user-facing flows documented there change.
-8. Stage only ticket-related files; **commit message in English**; push; **PR to `main`** via **`gh`**.
-9. **CI** must be green.
+4. Call the API hacia **`/api/v1/...`** (URL base segun `REACT_APP_*` o proxy de desarrollo); handle loading and errors; **Spanish** user-visible strings.
+5. Run lint/test/build for the frontend from **`frontend/`** (`npm` segun `package.json`).
+6. Update **`docs/`** if user-facing flows documented there change.
+7. Stage only ticket-related files; **commit message in English**; push; **PR to `main`** via **`gh`**.
+8. **CI** must be green when workflows exist.
 
 # Optional: feedback on rules
 

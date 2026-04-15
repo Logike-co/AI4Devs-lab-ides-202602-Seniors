@@ -32,7 +32,7 @@ Como **<rol>** quiero **<capacidad>** para **<beneficio>**.
 
 ## UI / UX (si aplica)
 
-- Rutas o pantallas Next.js
+- Rutas o pantallas React (Create React App / React Router según el repo)
 - Estados vacio, carga, error
 - Textos en espanol
 

@@ -6,16 +6,16 @@ Fuente: `specs/user-stories/US-002-tenant-persistence-and-request-context.md`.
 
 ## 2. Overview
 
-- **Alcance:** Introducir **Prisma + PostgreSQL** para la tabla **`tenant`**, **seed** minimo, **contexto de request** con `tenantId` accesible al codigo de aplicacion, **estrategia dev** (`X-Tenant-Id` validada contra BD bajo condiciones estrictas), **ruta de prueba** protegida que demuestra el contexto, y **documentacion del claim JWT** para US-010. `GET /api/v1/health` permanece **sin** tenant.
-- **Fuera de alcance:** Keycloak/JWT completo (US-010), CRUD publico de tenants, middleware global Prisma que inyecte `tenant_id` en todas las queries.
+- **Alcance:** Introducir **Prisma + PostgreSQL** para la tabla **`tenant`**, **seed** minimo, **contexto de request** con `tenantId` accesible al codigo de aplicacion, **estrategia dev** (`X-Tenant-Id` validada contra BD bajo condiciones estrictas), **ruta de prueba** que demuestra el contexto, y **documentacion del claim JWT** para US-010. `GET /api/v1/health` permanece **sin** tenant.
+- **Fuera de alcance:** Keycloak/JWT completo (US-010), CRUD publico de tenants, middleware que reescriba automaticamente todas las queries Prisma.
 - **Dominio:** Cimiento multi-tenant; sin `job` / `candidate` aun.
 
 ## 3. Architecture context
 
-- **Modulos nuevos sugeridos** (nombres ajustables; mantener SRP):
-  - **`PrismaModule` / `PrismaService`:** cliente singleton, `onModuleInit` `$connect`, shutdown hook.
-  - **`TenancyModule`:** contexto, resolucion dev, puerto de lectura de tenant, guard, controlador de demostracion.
-- **Archivos existentes:** `AppModule` importa `PrismaModule`, `TenancyModule`; `HealthController` sin guard de tenant.
+- **Organizacion sugerida** (nombres ajustables; mantener SRP):
+  - **Cliente Prisma:** singleton exportado o factoria en `backend/src` (p. ej. `lib/prisma.ts`) con `$connect` al arranque si aplica.
+  - **Modulo `tenancy/`:** contexto por request, resolucion dev, puerto de lectura de tenant, middleware, router de demostracion.
+- **Archivos existentes:** `backend/src/index.ts` monta Express; la ruta de health (US-001) **no** exige tenant.
 - **Multi-tenant:** en esta US el **aislamiento** se demuestra por **contexto + validacion de existencia** del tenant; las tablas de negocio futuras anadiran `tenant_id` FK y usaran el contexto en repositorios.
 
 ### SRP — casos de uso y puertos (inbound / outbound)
@@ -24,9 +24,9 @@ Fuente: `specs/user-stories/US-002-tenant-persistence-and-request-context.md`.
 | :--- | :--- |
 | **`FindTenantByIdPort`** (out) | `findById(id: string): Promise<Tenant \| null>` (o boolean exists). |
 | **`FindTenantByIdService`** | Implementa la unica operacion de lectura necesaria para validar el UUID (equivalente a un **query use case** acotado). |
-| **`TenantContextService`** | Lee/escribe `tenantId` en almacenamiento **por request** (`@nestjs/cls` recomendado: `ClsModule.forRoot`, `ClsService.set/get`). Una responsabilidad: **estado de tenant en la solicitud**. |
-| **`ResolveDevTenantGuard`** (o middleware injectable) | Orquesta: si ruta no es publica y modo dev habilitado, lee cabecera, delega en `FindTenantByIdService`, asigna contexto o lanza excepcion HTTP. **No** inyectar `PrismaService` en el controller de demostracion. |
-| **`GetTenantContextController`** | Depende de **`GetCurrentTenantContextUseCase`** (in) que solo lee `TenantContextService` y devuelve DTO — evita logica en el controller. |
+| **`TenantContextStore`** | Lee/escribe `tenantId` en **AsyncLocalStorage** (Node) o equivalente por request. Una responsabilidad: **estado de tenant en la solicitud**. |
+| **`resolveDevTenantMiddleware`** | Si la ruta lo requiere y modo dev habilitado, lee cabecera, delega en `FindTenantByIdService`, asigna contexto o responde 4xx. **No** acoplar Prisma al router mas alla de invocar el caso de uso. |
+| **Router `GET /api/v1/tenancy/context`** | Depende de **`GetCurrentTenantContextUseCase`** (in) que solo lee el contexto y devuelve DTO — evita logica en el handler HTTP. |
 
 **Excepcion justificada:** no hace falta el paquete de **cinco** casos de uso CRUD para `tenant` (sin ABM en esta US). Si mas adelante hay pantalla admin de tenants, aplicar `docs/07` admin.
 
@@ -41,7 +41,7 @@ No hay ABM de entidad administrada en US-002. **Omitido.**
 | Metodo | Ruta | Auth / tenant | Exito | Errores |
 | :--- | :--- | :--- | :--- | :--- |
 | `GET` | `/api/v1/health` | Ninguno | 200 JSON US-001 | — |
-| `GET` | `/api/v1/tenancy/context` | Requiere tenant resuelto (guard) | `200` `{ "tenantId": "<uuid>" }` | `400` / `403` con `code`: `TENANT_REQUIRED`, `TENANT_INVALID` (mensaje controlado, opcional `traceId` si ya existe interceptor) |
+| `GET` | `/api/v1/tenancy/context` | Requiere tenant resuelto (middleware) | `200` `{ "tenantId": "<uuid>" }` | `400` / `403` con `code`: `TENANT_REQUIRED`, `TENANT_INVALID` (mensaje controlado, opcional `traceId`) |
 
 **Desarrollo (solo si `NODE_ENV=development` o `TENANT_DEV_HEADER=true`):**
 
@@ -50,12 +50,12 @@ No hay ABM de entidad administrada en US-002. **Omitido.**
 
 **Produccion (hasta US-010):**
 
-- Comportamiento documentado: si no hay JWT, el guard debe **rechazar** con `403` / `401` (elegir uno y documentar) **sin** aceptar `X-Tenant-Id`, salvo que un **API gateway** de confianza inyecte el header (fuera de alcance MVP) — la US pide no confiar en cliente en prod.
+- Comportamiento documentado: si no hay JWT, el middleware debe **rechazar** con `403` / `401` (elegir uno y documentar) **sin** aceptar `X-Tenant-Id`, salvo que un **API gateway** de confianza inyecte el header (fuera de alcance MVP).
 
-### Contrato JWT (US-010) — documentar en codigo + `docs/07` o comentario en `tenancy/README`
+### Contrato JWT (US-010) — documentar en codigo + `docs/07`
 
 - **Claim:** `tenant_id` (string UUID), presente en **access token** de usuarios de negocio tras US-010.
-- **Extractor futuro:** implementacion alternativa del mismo `TenantContextService` / guard que lea del payload JWT verificado en lugar de la cabecera dev.
+- **Extractor futuro:** middleware alternativo que lea del payload JWT verificado en lugar de la cabecera dev.
 
 ## 5. Datos (Prisma)
 
@@ -67,45 +67,38 @@ No hay ABM de entidad administrada en US-002. **Omitido.**
 - `createdAt`, `updatedAt` `DateTime`
 - `deletedAt` `DateTime?` opcional soft delete alineado a `docs/08.data.md`
 
-**Seed:** al menos un tenant fijo (UUID conocido para documentacion en `ATS/README.md` o `.env.example` comentado) para pruebas locales.
+**Seed:** al menos un tenant fijo (UUID conocido para documentacion en `README.md` o `backend/.env.example` comentado) para pruebas locales.
 
 **Migracion inicial:** `prisma migrate dev` nombre sugerido `init_tenant`.
 
-## 6. Estructura de carpetas sugerida (`ATS/apps/backend/src`)
+## 6. Estructura de carpetas sugerida (`backend/`)
 
 ```text
-prisma/
-  schema.prisma
-  seed.ts
-  migrations/...
-src/
+backend/
   prisma/
-    prisma.module.ts
-    prisma.service.ts
-  tenancy/
-    tenancy.module.ts
-    api/
-      get-tenant-context.controller.ts
-      tenancy.constants.ts
-    application/
-      ports/
-        in/
-          get-current-tenant-context.use-case.ts
-        out/
-          find-tenant-by-id.port.ts
-      services/
-        find-tenant-by-id.service.ts
-        get-current-tenant-context.service.ts
-      tenant-context.service.ts   # wrapper ClsService + key simbolica
-    infrastructure/
-      persistence/
-        tenant.prisma-adapter.ts
-    guards/
-      resolve-dev-tenant.guard.ts
-    decorators/
-      public-route.decorator.ts   # opcional si se usa guard global mas tarde
-  app.module.ts
-  main.ts
+    schema.prisma
+    seed.ts
+    migrations/...
+  src/
+    index.ts                    # app.listen, montaje de routers y middleware
+    tenancy/
+      api/
+        tenancy.routes.ts       # GET /api/v1/tenancy/context
+      application/
+        ports/
+          in/
+            get-current-tenant-context.use-case.ts
+          out/
+            find-tenant-by-id.port.ts
+        services/
+          find-tenant-by-id.service.ts
+          get-current-tenant-context.service.ts
+      tenant-context.ts         # AsyncLocalStorage + helpers
+      middleware/
+        resolve-dev-tenant.ts
+      infrastructure/
+        persistence/
+          tenant.prisma-adapter.ts
 ```
 
 Ajustar imports y nombres a convencion del repo (kebab-case archivos).
@@ -118,48 +111,44 @@ Ajustar imports y nombres a convencion del repo (kebab-case archivos).
 
 ### Step 1: Prisma y BD
 
-- Anadir dependencias: `prisma`, `@prisma/client`.
-- `DATABASE_URL` en `ATS/.env.example` (y documentar en `ATS/README.md`).
+- Dependencias: `prisma`, `@prisma/client`.
+- `DATABASE_URL` en `backend/.env.example` (y documentar en `README.md`).
 - Definir `schema.prisma` con modelo `Tenant`; generar migracion y **seed**.
-- Scripts en `package.json` del backend: `prisma:generate`, `prisma:migrate`, `prisma:seed` (segun estandar Prisma).
+- Scripts en `backend/package.json`: `prisma:generate`, `prisma:migrate`, `prisma:seed` (segun estandar Prisma).
 
-### Step 2: PrismaModule
+### Step 2: Cliente Prisma
 
-- `PrismaService` extendiendo `PrismaClient`, lifecycle hooks Nest.
+- Instancia unica de `PrismaClient` (evitar multiples conexiones en dev con hot reload; patron recomendado en docs de Prisma para Express).
 
 ### Step 3: Tenancy — puertos y servicios
 
 - Implementar `FindTenantByIdPort` + adapter Prisma + `FindTenantByIdService`.
-- Configurar `ClsModule.forRoot({ global: true })` en `AppModule` o `TenancyModule`.
-- `TenantContextService` con metodos `setTenantId` / `getTenantIdOrThrow` / `runWithTenant` si hace falta.
+- `TenantContextStore` con AsyncLocalStorage: `runWithTenant`, `getTenantIdOrThrow`.
+- `resolveDevTenantMiddleware` solo en rutas que lo requieran (no en `/api/v1/health`).
 
-### Step 4: Guard + controller
+### Step 4: Router tenancy
 
-- `ResolveDevTenantGuard` aplicado solo a `GetTenantContextController` (o rutas bajo `TenancyModule`).
-- Logica: si `TENANT_DEV_HEADER` o `NODE_ENV===development`, leer y validar header; si no, responder error explicito (prod sin JWT).
-- `GetCurrentTenantContextUseCase` + implementacion que devuelve `{ tenantId }`.
+- `GET /api/v1/tenancy/context` con middleware dev + `GetCurrentTenantContextUseCase`.
 
-### Step 5: AppModule
+### Step 5: Cableado en `index.ts`
 
-- Importar `PrismaModule`, `TenancyModule`, `ClsModule`.
-- Asegurar **HealthController** no pasa por el guard de tenant (no registrar guard global que lo afecte; solo `@UseGuards` en el controller de tenancy).
+- Montar routers; asegurar **health** no pasa por middleware de tenant.
 
 ### Step 6: Tests (Jest)
 
 - **Unit:** `FindTenantByIdService` con Prisma mock.
-- **Integration (recomendado):** `ResolveDevTenantGuard` + controller con `supertest` y BD de test o `PrismaService` sustituido — o documentar dependencia de Docker Postgres para CI.
-- **Regresion:** `health.controller.spec.ts` sigue verde.
+- **Integration (recomendado):** `supertest` contra `app` con header `X-Tenant-Id` y BD de test o Postgres en Docker.
+- **Regresion:** tests de health (US-001) siguen verdes.
 
 ### Step 7: Documentacion
 
-- **`docs/08.data.md`:** solo si el esquema real difiere (ideal: sin cambios).
-- **`docs/07.code_and_technical_design.md`:** breve subseccion **Multi-tenant request context** + claim `tenant_id` para US-010 + ruta dev `/api/v1/tenancy/context`.
-- **`docs/13.architecture_decision_records.md`:** referenciar **ADR-005** (Prisma ya aceptada); anadir nota bajo ADR-003 o nueva entrada **ADR-0xx** si se fija formalmente el uso de **CLS + claim `tenant_id`** (opcional si queda en docs/07).
-- **`ATS/README.md`:** arranque con Docker Postgres, migraciones, seed, ejemplo `curl` con `X-Tenant-Id` para `/api/v1/tenancy/context`.
+- **`docs/08.data.md`:** solo si el esquema real difiere.
+- **`docs/07.code_and_technical_design.md`:** multi-tenant request context + claim `tenant_id` para US-010.
+- **`README.md`:** arranque con Docker Postgres, migraciones, seed, ejemplo `curl` con `X-Tenant-Id` para `/api/v1/tenancy/context`.
 
 ### Step 8: CI
 
-- Asegurar pipeline: `prisma generate` antes de `build`; si CI no tiene Postgres, usar **job** con servicio Postgres o `migrate deploy` en contenedor — si no es viable en esta iteracion, documentar limitacion y ejecutar tests unitarios sin BD en CI hasta configurar servicio.
+- `prisma generate` antes de `build`; job con Postgres si los tests de integracion lo requieren.
 
 ## 8. Testing checklist
 
@@ -168,7 +157,7 @@ Ajustar imports y nombres a convencion del repo (kebab-case archivos).
 - [ ] `curl /api/v1/health` sin header → 200.
 - [ ] `curl /api/v1/tenancy/context` con `X-Tenant-Id` valido (dev) → 200 y `tenantId` correcto.
 - [ ] UUID inexistente o sin header (dev) → 4xx con `code` estable.
-- [ ] `pnpm --filter @lti-ats/backend test` y `build` OK.
+- [ ] `npm test` y `npm run build` en `backend/` OK.
 
 ## 9. Security and compliance
 
@@ -177,9 +166,9 @@ Ajustar imports y nombres a convencion del repo (kebab-case archivos).
 
 ## 10. Dependencies / migrations
 
-- Nuevas: `prisma`, `@prisma/client`, `@nestjs/cls` (si se elige CLS).
+- Nuevas: `prisma`, `@prisma/client`.
 - Primera migracion SQL para `tenant`.
 
 ## 11. Verification
 
-- PR a `main`; CI verde; sin secretos en repo (solo `.env.example`).
+- PR a `main`; CI verde cuando exista; sin secretos en repo (solo `.env.example`).

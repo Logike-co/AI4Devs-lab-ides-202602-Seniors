@@ -17,7 +17,7 @@ Como **sistema** quiero **persistir organizaciones cliente (`tenant`)** y **reso
 ## Alcance
 
 1. **Modelo de datos:** tabla `tenant` segun diccionario en `docs/08.data.md` (`id` uuid PK, `name`, `plan` enum `free` \| `pro`, `created_at`, `updated_at`, `deleted_at` soft delete si el equipo adopta borrado logico desde el inicio).
-2. **ORM:** introducir **Prisma** en `ATS/apps/backend` (schema, cliente, migraciones, servicio injectable) alineado con stack de `docs/07.code_and_technical_design.md`.
+2. **ORM:** usar **Prisma** en `backend/` (schema en `backend/prisma`, cliente, migraciones) alineado con stack de `docs/07.code_and_technical_design.md`.
 3. **Contexto de request:** mecanismo **por solicitud** (p. ej. `AsyncLocalStorage` o `@nestjs/cls` / middleware) que expone **`tenantId: string | null`** de forma accesible a casos de uso y repositorios **sin** pasar el id en cada parametro explicito del controller salvo que el patron del modulo lo exija.
 4. **Guard(s):** proteger rutas de negocio futuras: si la ruta requiere tenant, **401/403** o **400** documentado cuando no se pueda resolver un tenant valido; **`GET /api/v1/health`** y rutas explicitamente publicas **sin** tenant.
 5. **Extraccion del tenant en esta US:** implementar una **estrategia inicial** suficiente para desarrollo y pruebas hasta US-010:

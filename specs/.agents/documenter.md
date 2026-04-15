@@ -17,7 +17,7 @@ Generar o actualizar documentación (macro y micro) para que cualquier persona t
 ## Contexto del proyecto
 
 - Producto: gestión del ciclo de vida de **ofertas** y **candidaturas** (reclutamiento).
-- Stack documentado: **Next.js** (frontend), **NestJS** (backend), **PostgreSQL**, **Redis/BullMQ**, **Keycloak**, monorepo **`ATS/`** con **pnpm**.
+- Stack documentado: **Create React App** (frontend), **Express** (backend), **PostgreSQL**, **Prisma**, **Redis/BullMQ**, **Keycloak**, repositorio con **`backend/`**, **`frontend/`**, **`docker-compose.yml`** en la raiz, **npm** por carpeta.
 - Arquitectura formal: **13 temas** en `docs/` + guía en `guides/` + flujo en `workflows/development_workflow.md`.
 
 ## Responsabilidades

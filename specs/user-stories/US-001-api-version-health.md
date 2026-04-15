@@ -58,16 +58,16 @@ Como **operador de plataforma / pipeline de CI** quiero una **API REST con prefi
 
 ## UI / UX
 
-- No aplica pantalla de producto. Opcional: documentar para operadores la URL en `ATS/README.md` o runbook.
+- No aplica pantalla de producto. Opcional: documentar para operadores la URL en `README.md` de la raiz o runbook.
 
 ## Observabilidad y calidad
 
 - Contribuye a **disponibilidad** y comprobacion post-deploy (`docs/03.quality_attributes.md`).
-- Debe pasar **lint/test/build** del workspace backend en CI (`ATS/.github/workflows/ci.yml`).
+- Debe pasar **lint/test/build** del backend (`backend/` con **npm**) y, cuando exista, CI en `.github/workflows/`.
 
-## Notas de implementacion (estado repo)
+## Notas de implementacion
 
-- Existe `HealthController` en `ATS/apps/backend/src/health.controller.ts` con `@Controller("api/v1/health")` y `GET` que devuelve `status`, `service`, `timestamp`. Verificar que cumple todos los criterios anteriores y anadir `apiVersion` si se acuerda en plan/implementacion.
+- Implementar `GET /api/v1/health` en **Express** (`backend/src/`). Ver plan tecnico en `specs/changes/US-001_backend.md`.
 
 ## Referencias
 

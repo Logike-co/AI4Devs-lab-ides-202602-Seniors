@@ -10,13 +10,12 @@ Fuente: `specs/user-stories/US-001-api-version-health.md`.
 - **Fuera de alcance:** readiness con DB/Redis/Keycloak; autenticacion en health.
 - **Dominio ATS:** capa transversal de operacion; sin entidades de negocio ni `tenant_id`.
 
-**Estado actual:** `HealthController` en `ATS/apps/backend/src/health.controller.ts` ya implementa la ruta y los tres campos obligatorios. El trabajo restante es **cerrar el contrato** (opcional `apiVersion`), **tests automatizados** y **documentacion operativa** minima.
+**Estado actual del repo:** el servidor Express en `backend/src/index.ts` puede tener solo `GET /` u otras rutas. Esta US **anade** (o completa) `GET /api/v1/health` con el contrato acordado, **tests** (Jest + supertest recomendado contra `app`) y **documentacion** minima en `README.md` de la raiz o `backend/README` si existe.
 
 ## 3. Architecture context
 
-- **Modulo:** `AppModule` existente; sin nuevo feature module obligatorio para esta US.
-- **Componentes:** `HealthController` (`@Controller("api/v1/health")`), metodo `GET` → objeto plano JSON.
-- **SRP / casos de uso:** endpoint de **liveness** sin persistencia ni reglas de negocio complejas. **No** aplica el perfil de cinco casos de uso CRUD admin. Es aceptable mantener un **controller delgado** sin puerto UseCase dedicado; si se desea mayor testabilidad pura, extraer un `HealthCheckService` (una clase, una responsabilidad: construir el DTO de salud) e inyectarlo en el controller — opcional, no obligatorio para US-001.
+- **Framework:** Express; montar la ruta en `index.ts` o en `routes/health.ts` importado desde el arranque.
+- **SRP / casos de uso:** endpoint de **liveness** sin persistencia. Es aceptable un **handler delgado** sin puerto UseCase dedicado; opcional extraer `buildHealthPayload()` o `HealthService` de una sola responsabilidad para testear sin HTTP.
 - **Prisma / DTOs:** no.
 - **Multi-tenant:** no aplica en este endpoint.
 
@@ -44,7 +43,7 @@ No introduce entidad administrada ni ABM. **Omitido** a proposito.
 
 **Errores:** 5xx si el proceso no puede atender (no se exige cuerpo estandar `code`/`traceId` en esta US).
 
-**Convencion futura:** nuevos controllers de negocio bajo prefijo `/api/v1/...` (globalPrefix en `main.ts` o ruta explicita por controller — documentar la eleccion en Step 1 para consistencia con modulos posteriores).
+**Convencion futura:** nuevas rutas de negocio bajo `/api/v1/...` (router dedicado o prefijo montado en `app`).
 
 ## 5. Implementation steps
 
@@ -52,39 +51,35 @@ No introduce entidad administrada ni ABM. **Omitido** a proposito.
 
 - `git pull origin main` → `git checkout -b feature/US-001-health-api`
 
-### Step 1: Ajustar respuesta de health (si se acuerda en PR)
+### Step 1: Implementar health
 
-- **Archivo:** `ATS/apps/backend/src/health.controller.ts`
-- **Accion:** Anadir `apiVersion: "v1"` al objeto de respuesta (o equivalente documentado).
-- **Tests:** actualizar expectativas en Step 2.
+- **Archivo:** `backend/src/index.ts` y/o **`backend/src/routes/health.ts`** (si se extrae).
+- **Accion:** `app.get('/api/v1/health', ...)` que devuelve JSON con `status`, `service`, `timestamp` (y opcional `apiVersion`).
 
-### Step 2: Tests (Jest) — obligatorio para TDD/cobertura de la US
+### Step 2: Tests (Jest) — obligatorio
 
-- **Archivo nuevo sugerido:** `ATS/apps/backend/src/health.controller.spec.ts`
-- **Accion:** Usar `@nestjs/testing` + `Test.createTestingModule` con `HealthController` (y `HealthCheckService` solo si se introduce en Step 1).
-- **Casos:**
-  - `GET` (invocar metodo del controller o request HTTP con `supertest` si se cablea `INestApplication` en e2e) devuelve `status`, `service`, `timestamp`; `timestamp` parseable como ISO 8601.
-  - Si se anade `apiVersion`, assert del valor `"v1"`.
-- **Alternativa e2e:** `test/app.e2e-spec.ts` a nivel raiz del app con `supertest` — valida ruta real `GET /api/v1/health`; preferible si el equipo quiere probar stack HTTP completo. El repo hoy no tiene e2e backend; **controller unit + opcional e2e** es suficiente para US-001.
+- **Archivo sugerido:** `backend/src/tests/health.test.ts` (o junto a `app.test.ts`).
+- **Accion:** Importar `app` exportado desde `index.ts` (puede requerir exportar `app` sin llamar a `listen` en test) y usar **supertest** para `GET /api/v1/health`.
+- **Casos:** 200; cuerpo con `status`, `service`, `timestamp` ISO; si se anade `apiVersion`, assert `"v1"`.
 
-### Step 3: Convencion `/api/v1` (documentacion en codigo o README)
+### Step 3: Documentacion
 
-- **Archivo:** `ATS/README.md` (o comentario breve en `main.ts`)
-- **Accion:** Una linea para operadores: URL base local del health (ej. `http://localhost:3001/api/v1/health` con `BACKEND_PORT`). Opcional segun US.
+- **Archivo:** `README.md` en la raiz del repo.
+- **Accion:** Una linea con URL local del health (ej. `http://localhost:3010/api/v1/health` segun puerto del backend).
 
-### Step 4: Lint y CI
+### Step 4: Lint y verificacion
 
-- **Comando:** desde `ATS/`: `pnpm --filter @lti-ats/backend lint`, `pnpm --filter @lti-ats/backend test`, `pnpm --filter @lti-ats/backend build`.
-- Verificar que CI (`ATS/.github/workflows/ci.yml`) sigue en verde.
+- **Comando:** desde **`backend/`**: `npm run lint`, `npm test`, `npm run build` (segun scripts en `package.json`).
+- Si existe **`.github/workflows/`**, comprobar que el pipeline sigue en verde.
 
 ### Step N+1: Documentation (mandatory)
 
 - **No** requiere cambios en `docs/08.data.md`.
-- Si se formaliza `apiVersion` o convencion de `globalPrefix`, anadir una frase en `docs/07.code_and_technical_design.md` (seccion API) solo si el equipo quiere reflejar el campo en contrato global; **opcional** para US-001 cerrada con solo health.
+- Opcional: una frase en `docs/07.code_and_technical_design.md` si se formaliza `apiVersion` en el contrato global.
 
 ## 6. Testing checklist
 
-- [ ] `pnpm --filter @lti-ats/backend test` pasa con nuevo spec.
+- [ ] `npm test` en `backend/` pasa con el spec de health.
 - [ ] Manual: `curl -sS http://localhost:<PORT>/api/v1/health | jq` valida JSON.
 
 ## 7. Security and compliance
@@ -93,8 +88,8 @@ No introduce entidad administrada ni ABM. **Omitido** a proposito.
 
 ## 8. Dependencies / migrations
 
-- Ninguna nueva dependencia obligatoria. `supertest` solo si se elige e2e HTTP (evaluar como devDependency).
+- **supertest** como devDependency si no esta (recomendado para probar Express).
 
 ## 9. Verification
 
-- PR a `main`; CI verde; sin secretos en el repo.
+- PR a `main`; CI verde cuando exista; sin secretos en el repo.

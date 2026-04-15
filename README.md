@@ -80,14 +80,34 @@ docker-compose up -d
 ```
 This will start a PostgreSQL database in a Docker container. The -d flag runs the container in detached mode, meaning it runs in the background.
 
-To access the PostgreSQL database, you can use any PostgreSQL client with the following connection details:
- - Host: localhost
- - Port: 5432
- - User: postgres
- - Password: password
- - Database: mydatabase
+To access the PostgreSQL database from your machine (host), use the credentials defined in `docker-compose.yml`. The **published port is 3020** (mapped to 5432 inside the container). Example:
 
-Please replace User, Password, and Database with the actual user, password, and database name specified in your .env file.
+ - Host: localhost
+ - Port: **3020**
+ - User: `LTIdbUser`
+ - Password / Database: see `docker-compose.yml`
+
+Copy `backend/.env.example` to `backend/.env` and adjust if needed. **Prisma requires a full `DATABASE_URL`** (see `.env.example`).
+
+### Apply database schema (Prisma)
+
+After PostgreSQL is running:
+
+```sh
+cd backend
+npm install
+npx prisma migrate deploy
+npx prisma generate
+```
+
+For a **fresh local database** (drops data), you can use `npx prisma migrate reset` instead of `deploy`.
+
+## Feature: add candidate (recruiter)
+
+The React app includes a **candidate directory** (search, filters, pagination) and a form to **add candidates** (name, email, optional CV as PDF/DOCX).
+
+- `GET /api/candidates` — query: `page` (default 1), `pageSize` (default 10, max 100), `search` (name or email), `email`, `phone`, `education` (substring filters, case-insensitive).
+- `POST /api/candidates` — multipart form. See `prompts-iniciales.md` for the starter prompts used to define the work.
 
 To stop the Docker container, run the following command:
 ```
@@ -176,14 +196,27 @@ docker-compose up -d
 ```
 Esto iniciará una base de datos PostgreSQL en un contenedor Docker. La bandera -d corre el contenedor en modo separado, lo que significa que se ejecuta en segundo plano.
 
-Para acceder a la base de datos PostgreSQL, puedes usar cualquier cliente PostgreSQL con los siguientes detalles de conexión:
- - Host: localhost
- - Port: 5432
- - User: postgres
- - Password: password
- - Database: mydatabase
+Desde tu máquina, la base usa el **puerto publicado 3020** (véase `docker-compose.yml`). Usuario, contraseña y nombre de BD coinciden con las variables del compose. Copia `backend/.env.example` a `backend/.env` para `DATABASE_URL` completa con Prisma.
 
-Por favor, reemplaza User, Password y Database con el usuario, la contraseña y el nombre de la base de datos reales especificados en tu archivo .env.
+### Esquema en base de datos (Prisma)
+
+Con PostgreSQL en marcha:
+
+```sh
+cd backend
+npm install
+npx prisma migrate deploy
+npx prisma generate
+```
+
+En local vacío puedes usar `npx prisma migrate reset`.
+
+## Funcionalidad: directorio y alta de candidatos
+
+El frontend incluye **directorio de candidatos** (búsqueda, filtros, paginación) y formulario de **alta** (CV opcional PDF/DOCX).
+
+- `GET /api/candidates` — `page`, `pageSize` (máx. 100), `search`, `email`, `phone`, `education`.
+- `POST /api/candidates` — multipart. Prompts en `prompts-iniciales.md`.
 
 Para detener el contenedor Docker, ejecuta el siguiente comando:
 ```

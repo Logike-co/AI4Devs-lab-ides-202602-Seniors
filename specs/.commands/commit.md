@@ -67,7 +67,7 @@ If the user **explicitly** requested no git operations (e.g. "no PR", "only comm
 - Open the PR **into `main`** (trunk-based).
 - **Title**: Clear, aligned with the commit (e.g. include ticket ID if applicable: `[SCRUM-123] Add job listing API`).
 - **Description**: Summarize the change set, link to the ticket if relevant, note testing and follow-ups.
-- Mention that **CI must pass** before merge (`ATS/.github/workflows/ci.yml`).
+- Mention that **CI must pass** before merge when `.github/workflows/` exists (for example `ci.yml`).
 
 ## 6. Summary for the user
 

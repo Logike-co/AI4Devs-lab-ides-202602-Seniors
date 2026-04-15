@@ -14,7 +14,7 @@ alwaysApply: false
 | Índice | `docs/00.index.md` |
 | Guía y plantilla reutilizable | `guides/guia_simon_brown.md`, `guides/template_architecture_documentation_simon_brown.md` |
 | Flujo de desarrollo | `workflows/development_workflow.md` |
-| README de producto / monorepo | `README.md`, `ATS/README.md` |
+| README de producto | `README.md` (raiz del repo) |
 
 ## Idioma
 
